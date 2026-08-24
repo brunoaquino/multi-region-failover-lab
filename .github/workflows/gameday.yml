@@ -1,0 +1,45 @@
+name: gameday
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests (no Docker)
+        run: make test
+
+  failover:
+    runs-on: ubuntu-latest
+    needs: unit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Stop region-a and time a cached-client failover
+        run: make gameday
+      - name: Production fields must stay blank
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("lab-report.json").read_text(encoding="utf-8"))
+          assert report["production_rto"] == "[FILL IN]", report
+          assert report["production_monthly_cost"] == "[FILL IN]", report
+          assert report["baseline_region"] == "a", report
+          assert report["failover_region"] == "b", report
+          assert report["lab_rto_seconds"] >= 0, report
+          dumped = json.dumps(report).lower()
+          assert "active-active with 30s rto" not in dumped or "forbidden" in dumped
+          print("lab-report.json ok")
+          print(f"LAB_RTO_SECONDS={report['lab_rto_seconds']}")
+          PY

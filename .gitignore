@@ -1,0 +1,17 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.idea/
+.vscode/
+
+# Terraform local scratch for the diagram. Still no cloud state.
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+
+# Lab artifacts from a local game day. Never commit a run as if it were prod.
+var/*.json
+lab-report.json
